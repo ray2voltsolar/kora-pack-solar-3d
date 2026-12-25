@@ -1,0 +1,23 @@
+{
+ "note": "Esri World Imagery. Plan-coordinate extent of each image: x east, y north, metres from the plan origin (centre of the main shed roof). Image row 0 is the NORTH edge. Zoom 19 and above are not published here, so the ground is soft (0.58 m/px). Cloud shadow and haze patches are evened out, and the plot inside the boundary wall (the terrain has a hole there) and the modelled shed outside it are filled with the neighbouring ground colour.",
+ "attribution": "Imagery © Esri, Maxar, Earthstar Geographics",
+ "registration": "extents shifted by 1.7 m to the east and 2.1 m to the north of the nominal position, fitted to the traced village road and side road (20 road segments, +-3 m left over, which is the difference between the trace and the image)",
+ "z18": {
+  "file": "assets/sat_z18.webp",
+  "minX": -296.12,
+  "maxX": 299.12,
+  "maxY": 297.89,
+  "minY": -293.67,
+  "mpp": 0.58129,
+  "px": 1024
+ },
+ "z17": {
+  "file": "assets/sat_z17.webp",
+  "minX": -825.1,
+  "maxX": 663.01,
+  "maxY": 952.98,
+  "minY": -525.9,
+  "mpp": 1.45323,
+  "px": 1024
+ }
+}

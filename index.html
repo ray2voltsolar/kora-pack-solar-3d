@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kora Pack Private Limited: rooftop solar, 3D model</title>
+<meta name="description" content="Interactive 3D model of the rooftop solar plant for Kora Pack Private Limited, with sun and shade study and walkthrough.">
+<meta name="theme-color" content="#0e141c">
+<link rel="icon" href="favicon.ico?v=2" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png?v=2" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/app.css">
+<!-- the ground image and its data would otherwise start only after a chain of imports -->
+<link rel="preload" href="assets/sat.json" as="fetch" crossorigin>
+<link rel="preload" href="assets/sat_z18.webp" as="fetch" crossorigin>
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/",
+    "three-mesh-bvh": "./vendor/three-mesh-bvh/index.module.js"
+} }
+</script>
+<!-- modules of the first picture, written by _work/update-preload.py -->
+<link rel="modulepreload" href="vendor/three/build/three.module.js">
+<link rel="modulepreload" href="js/site-data.js">
+<link rel="modulepreload" href="js/analysis/sun.js">
+<link rel="modulepreload" href="js/core/lighting.js">
+<link rel="modulepreload" href="js/core/renderer.js">
+<link rel="modulepreload" href="js/core/skyocc.js">
+<link rel="modulepreload" href="js/core/cameras.js">
+<link rel="modulepreload" href="js/core/compass.js">
+<link rel="modulepreload" href="js/core/ui.js">
+<link rel="modulepreload" href="js/core/zoomguard.js">
+<link rel="modulepreload" href="js/core/format.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/roof-data.js">
+<link rel="modulepreload" href="js/roof-geometry.js">
+<link rel="modulepreload" href="js/layout-data.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/objects/Sky.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/shaders/OutputShader.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="js/solar/index.js">
+<link rel="modulepreload" href="js/buildings/index.js">
+<link rel="modulepreload" href="js/env/index.js">
+<link rel="modulepreload" href="js/solar/textures.js">
+<link rel="modulepreload" href="js/solar/geom.js">
+<link rel="modulepreload" href="js/solar/module.js">
+<link rel="modulepreload" href="js/solar/structure.js">
+<link rel="modulepreload" href="js/buildings/shell.js">
+<link rel="modulepreload" href="js/buildings/facade.js">
+<link rel="modulepreload" href="js/buildings/portico.js">
+<link rel="modulepreload" href="js/buildings/east.js">
+<link rel="modulepreload" href="js/buildings/newer.js">
+<link rel="modulepreload" href="js/buildings/west.js">
+<link rel="modulepreload" href="js/kit/surfaces.js">
+<link rel="modulepreload" href="js/buildings/shell-mesh.js">
+<link rel="modulepreload" href="js/buildings/shell-trims.js">
+<link rel="modulepreload" href="js/buildings/shell-sheet.js">
+<link rel="modulepreload" href="js/buildings/facade-geometry.js">
+<link rel="modulepreload" href="js/buildings/facade-sheet.js">
+<link rel="modulepreload" href="js/buildings/facade-sign.js">
+<link rel="modulepreload" href="js/buildings/facade-foot.js">
+<link rel="modulepreload" href="js/kit/gate.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="js/kit/planting.js">
+<link rel="modulepreload" href="js/kit/vehicles.js">
+<link rel="modulepreload" href="js/buildings/portico-glass.js">
+<link rel="modulepreload" href="js/kit/place.js">
+<link rel="modulepreload" href="js/buildings/east-plan.js">
+<link rel="modulepreload" href="js/buildings/east-canopy.js">
+<link rel="modulepreload" href="js/buildings/east-fittings.js">
+<link rel="modulepreload" href="js/buildings/west-canopy.js">
+<link rel="modulepreload" href="js/buildings/west-geometry.js">
+<link rel="modulepreload" href="js/buildings/west-leanto.js">
+<link rel="modulepreload" href="js/buildings/west-wall.js">
+<link rel="modulepreload" href="js/kit/surfaces-core.js">
+<link rel="modulepreload" href="js/kit/surfaces-sheet.js">
+<link rel="modulepreload" href="js/kit/surfaces-ground.js">
+<link rel="modulepreload" href="js/kit/electrical.js">
+<link rel="modulepreload" href="js/kit/surfaces-paver.js">
+<link rel="modulepreload" href="js/kit/gate-masonry.js">
+<link rel="modulepreload" href="js/kit/gate-util.js">
+<link rel="modulepreload" href="js/kit/gate-steel.js">
+<link rel="modulepreload" href="js/buildings/newer-ext.js">
+<link rel="modulepreload" href="js/buildings/newer-front.js">
+<link rel="modulepreload" href="js/buildings/newer-ext-mesh.js">
+<link rel="modulepreload" href="js/buildings/newer-ext-goods.js">
+<link rel="modulepreload" href="js/buildings/newer-front-material.js">
+<link rel="modulepreload" href="js/buildings/newer-front-detail.js">
+<link rel="modulepreload" href="js/env/terrain.js">
+<link rel="modulepreload" href="js/env/yard.js">
+<link rel="modulepreload" href="js/env/satellite.js">
+<link rel="modulepreload" href="js/env/terrain-material.js">
+<link rel="modulepreload" href="js/env/terrain-mesh.js">
+<link rel="modulepreload" href="js/env/yard-mesh.js">
+<link rel="modulepreload" href="js/env/yard-material.js">
+<link rel="modulepreload" href="js/env/util.js">
+<!-- /modules -->
+</head>
+<body>
+<div id="viewport" aria-label="3D model of the factory of Kora Pack Private Limited and its rooftop solar plant"></div>
+
+<!-- Loading screen -->
+<div id="loader" role="status" aria-live="polite">
+  <div class="ld-card">
+    <div class="ld-eyebrow">Rooftop solar, 3D model</div>
+    <h1 class="ld-title"></h1>
+    <div class="ld-sub"></div>
+    <div class="ld-bar"><i id="ldFill"></i></div>
+    <div class="ld-step" id="ldStep">Starting 3D engine…</div>
+    <div class="ld-by">Prepared by <b></b></div>
+  </div>
+</div>
+
+<!-- Brand header -->
+<header id="brand" class="glass">
+  <button class="card-x" id="brandCollapse" title="Hide this card" aria-label="Hide title card">
+    <svg viewBox="0 0 24 24" class="ic"><path d="m9 6 6 6-6 6"/></svg></button>
+  <div class="br-text">
+    <div class="br-eyebrow" id="brSystem"></div>
+    <div class="phone-system" id="phoneSystem"></div>
+    <h1 class="br-title" id="brCustomer"></h1>
+    <div class="br-sub" id="brLocation"></div>
+  </div>
+  <div class="br-sun" id="sunChip" title="Sun position for the selected date & time">
+    <svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg>
+    <span id="sunChipText">—</span>
+  </div>
+  <div class="seg plant-switch" id="plantSwitch" role="group" aria-label="Solar plant comparison">
+    <button data-plant="on" class="on" aria-pressed="true">With plant</button>
+    <button data-plant="off" aria-pressed="false">Bare roof</button>
+  </div>
+</header>
+<button id="brandOpen" class="glass chip-open" title="Show title card" aria-label="Show title card">
+  <svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2"/></svg></button>
+
+<!-- Side panel / bottom sheet -->
+<aside id="panel" class="glass" aria-label="Controls">
+  <button type="button" class="sheet-grip" id="sheetGrip" aria-expanded="false" aria-controls="panelBody"><i></i><span id="sheetHeadline"></span></button>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="summary" class="active" title="System summary">
+      <svg viewBox="0 0 24 24" class="ic"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg><span>Summary</span></button>
+    <button role="tab" data-tab="sun" title="Sun, shadows & shade analysis">
+      <svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg><span>Sun &amp; shade</span></button>
+    <button role="tab" data-tab="views" title="Camera views">
+      <svg viewBox="0 0 24 24" class="ic"><path d="M2.8 12s3.4-6.2 9.2-6.2 9.2 6.2 9.2 6.2-3.4 6.2-9.2 6.2S2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/></svg><span>Views</span></button>
+    <button role="tab" data-tab="layers" title="Layers">
+      <svg viewBox="0 0 24 24" class="ic"><path d="m12 3.5 8.5 4.6L12 12.7 3.5 8.1 12 3.5Z"/><path d="m3.5 12 8.5 4.6 8.5-4.6M3.5 15.9l8.5 4.6 8.5-4.6"/></svg><span>Layers</span></button>
+    <button role="tab" data-tab="tools" title="Tools">
+      <svg viewBox="0 0 24 24" class="ic"><path d="M14.7 6.3a4 4 0 0 0 5 5L13 18l-3 3-4-4 3-3 6.7-6.7Z"/><path d="m3 21 3-3"/></svg><span>Tools</span></button>
+    <button class="tab-collapse" id="panelCollapse" title="Hide panel (H)" aria-label="Hide panel">
+      <svg viewBox="0 0 24 24" class="ic"><path d="m9 6 6 6-6 6"/></svg></button>
+  </nav>
+  <div class="panel-body" id="panelBody">
+    <section class="tab-pane active" data-pane="summary" id="paneSummary"></section>
+    <section class="tab-pane" data-pane="sun" id="paneSun"></section>
+    <section class="tab-pane" data-pane="views" id="paneViews"></section>
+    <section class="tab-pane" data-pane="layers" id="paneLayers"></section>
+    <section class="tab-pane" data-pane="tools" id="paneTools"></section>
+  </div>
+  <div class="panel-foot" id="siteAddress"></div>
+</aside>
+<button id="panelOpen" class="glass" title="Show panel (H)" aria-label="Show panel">
+  <svg viewBox="0 0 24 24" class="ic"><path d="m15 6-6 6 6 6"/></svg><span>Panel</span></button>
+
+<!-- Bottom view bar -->
+<div id="viewbar" class="glass" role="toolbar" aria-label="Views"></div>
+<div id="walkMenu" class="glass" role="group" aria-label="Walkthrough" hidden></div>
+<button id="bottomOpen" class="glass chip-open" title="Show controls" aria-label="Show controls">
+  <svg viewBox="0 0 24 24" class="ic"><path d="m6 15 6-6 6 6"/></svg><span>Controls</span></button>
+
+<button id="compass" class="glass" aria-label="Compass — click for plan view (north up)"></button>
+<div id="scalebar" class="glass"></div>
+<div id="legendFloat" class="glass" hidden></div>
+<div id="tooltip" role="tooltip" hidden></div>
+<div id="infocard" class="glass" hidden></div>
+<div id="measureHint" class="glass" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<footer id="attrib"></footer>
+<div id="gestureHint" role="status" hidden></div>
+<dialog id="contextLost" aria-labelledby="contextLostMessage">
+  <div><p id="contextLostMessage">The 3D view was paused by the browser to free memory.</p>
+  <button type="button" class="btn primary" id="reload3d">Reload 3D view</button></div>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

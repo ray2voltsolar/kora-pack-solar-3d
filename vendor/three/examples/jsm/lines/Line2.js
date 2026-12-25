@@ -1,0 +1,2 @@
+/*! three.js r170 | Copyright 2010-2024 Three.js Authors | SPDX-License-Identifier: MIT | minified */
+import{LineSegments2 as e}from"../lines/LineSegments2.js";import{LineGeometry as i}from"../lines/LineGeometry.js";import{LineMaterial as s}from"../lines/LineMaterial.js";class n extends e{constructor(e=new i,n=new s({color:16777215*Math.random()})){super(e,n),this.isLine2=!0,this.type="Line2"}}export{n as Line2};
