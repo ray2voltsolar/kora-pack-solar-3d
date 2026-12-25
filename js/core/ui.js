@@ -125,14 +125,16 @@ export function createUI({ site, summary, views, handlers }) {
     document.body.classList.toggle('panel-collapsed', c);
     grip.setAttribute('aria-expanded', String(!c));
     $('#panelBody').inert = c;
-    $('.tabs').inert = c;
+    $('.tabs').inert = c && !sheetLayout.matches;       // portrait phone: the tabs are the bottom navigation, always in reach
     H.onPanelChange && H.onPanelChange();
   }
   const setCollapsed = c => setLevel(c ? 0 : level || 1);
   ui.setCollapsed = setCollapsed;
   ui.isCollapsed = () => panel.classList.contains('collapsed');
   $$('.tabs [data-tab]').forEach((b) => b.addEventListener('click', () => {
+    const again = b.dataset.tab === ui.activeTab;
     setTab(b.dataset.tab);
+    if (sheetLayout.matches && (ui.isCollapsed() || again)) setCollapsed(!ui.isCollapsed());      // tap opens, a second tap closes
   }));
   ui.activeTab = 'summary';
   // The title card and the bottom controls can each be put away; the choice is remembered on this device.
@@ -142,7 +144,7 @@ export function createUI({ site, summary, views, handlers }) {
   };
   function setBrandCollapsed(c, persist = true) {
     document.body.classList.toggle('brand-collapsed', c);
-    $('#brand').inert = c;
+    $('#brand').inert = c && !sheetLayout.matches;
     if (persist) pref.set('r2v.card', c ? 'hidden' : 'shown');
     syncHeaderHeight();
   }
@@ -185,10 +187,16 @@ export function createUI({ site, summary, views, handlers }) {
     if (!drag || drag.id !== e.pointerId) return;
     const delta = drag.y - e.clientY;
     suppressClick = drag.moved;
+    const height = panel.offsetHeight;
     drag = null;
     document.body.classList.remove('sheet-dragging');
-    const step = e.type === 'pointerup' && Math.abs(delta) > 20 ? Math.sign(delta) : 0;
-    setLevel(Math.max(0, Math.min(2, level + step)));
+    let next = level;
+    if (e.type === 'pointerup' && Math.abs(delta) > 20) {
+      const rest = [74, innerHeight * .5, innerHeight - 110];      // closed, half, full (app.css)
+      const near = rest.reduce((best, h, i) => (Math.abs(h - height) < Math.abs(rest[best] - height) ? i : best), 0);
+      next = delta > 0 ? Math.max(near, level + 1) : Math.min(near, level - 1);
+    }
+    setLevel(Math.max(0, Math.min(2, next)));
   }
   grip.addEventListener('pointerup', release);
   grip.addEventListener('pointercancel', release);
@@ -215,7 +223,7 @@ export function createUI({ site, summary, views, handlers }) {
   // phones (portrait sheet) and short landscape screens (phone rotated, ≤ 500 px high) start with the panel collapsed
   setCollapsed(phone || sheetLayout.matches || matchMedia('(max-height: 500px) and (orientation: landscape)').matches);
   new ResizeObserver(() => H.onPanelChange?.()).observe(panel);
-  sheetLayout.addEventListener('change', () => { panel.inert = ui.isBottomHidden() && sheetLayout.matches; });
+  sheetLayout.addEventListener('change', () => { setLevel(level); $('#brand').inert = document.body.classList.contains('brand-collapsed') && !sheetLayout.matches; panel.inert = ui.isBottomHidden() && sheetLayout.matches; });
   // keep pointer/wheel events inside the panel from reaching the canvas
   for (const el of [panel, $('#viewbar'), $('#brand'), $('#infocard'), $('#legendFloat')]) {
     el.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
@@ -236,7 +244,7 @@ export function createUI({ site, summary, views, handlers }) {
     const tilts = [...new Set(Object.values(site.BLOCKS).map(b => b.tiltDeg.toFixed(1)))].sort((a, b) => b - a);
     const precision = site.ROOF_TRACE_META.precisionM;
     $('#paneSummary').innerHTML = `
-      <div class="summary-site"><strong>${escapeHtml(P.customer)}</strong><span>${escapeHtml(P.systemLabel)}</span><span>${escapeHtml(P.subtitle)}</span><span>Prepared by ${escapeHtml(P.preparedBy)}</span><span id="summarySun"></span></div>
+      <div class="summary-site"><strong>${escapeHtml(P.customer)}</strong><span>${escapeHtml(P.systemLabel)}</span><span>${escapeHtml(P.subtitle)}</span><span>Indicative site model, prepared by ${escapeHtml(P.preparedBy)}</span><span id="summarySun"></span></div>
       <div class="hero">
         <div class="kpi primary"><div class="k">Installed DC capacity</div><div class="v">${formatIN(s.kwp, 2)}<small>kWp</small></div><div class="k">${formatIN(s.modules)} modules × ${site.MODULE.wp} Wp</div></div>
         <div class="kpi energy-kpi"><div class="k">Estimated generation, year 1, after shading</div><div class="v">${formatIN(s.annualKwh)}<small>kWh</small></div><div class="k">${lakhWords(s.annualKwh)} units · ${formatIN(s.specificYield)} kWh/kWp</div></div>
@@ -406,7 +414,7 @@ export function createUI({ site, summary, views, handlers }) {
     let html = `<h2 class="sec">Walkthrough</h2><div class="btn-grid">${walkButtons}</div>
       <h2 class="sec">Projection</h2>
       <div class="seg full" id="modeSeg"><button data-mode="persp" class="on">Perspective</button><button data-mode="ortho">Orthographic</button></div>
-      <p class="note">Press <span class="kbd">O</span> to toggle. The framing is kept when switching.</p>`;
+      <p class="note"><span class="keys-only">Press <span class="kbd">O</span> to toggle. </span>The framing is kept when switching.</p>`;
     for (const [g, title] of groups) {
       html += `<h2 class="sec">${title}</h2><div class="view-list">`;
       for (const [k, v] of Object.entries(views)) {
@@ -428,7 +436,7 @@ export function createUI({ site, summary, views, handlers }) {
     const pick = (id, label, title, keys) => `<select class="vb" id="${id}" aria-label="${title}"><option value="">${label}</option>
         ${keys.map(k => `<option value="${k}">${escapeHtml(name(k))}</option>`).join('')}</select>`;
     const inGroup = (...groups) => Object.keys(views).filter(k => groups.includes(views[k].group));
-    vb.innerHTML = `
+    vb.innerHTML = `<div class="vb-row">
       <button class="vb vb-walk" id="vbWalk" title="Walk through the site at eye level (W)" aria-haspopup="menu" aria-expanded="false" aria-controls="walkMenu">${ICON.walk}<span>Walkthrough</span></button>
       <span class="sep"></span>
       <button class="vb" id="vbMode" title="Perspective / orthographic (O)">${ICON.cube}<span>3D</span></button>
@@ -439,6 +447,7 @@ export function createUI({ site, summary, views, handlers }) {
       <span class="sep"></span>
       ${pick('vbPhotos', 'Site photos', 'Views of the site photographs', inGroup('photo'))}
       ${pick('vbMore', 'More', 'More camera views', ['west', 'drone', ...inGroup('plane', 'detail', 'elev').filter(k => k !== 'inverter')])}
+      </div>
       <button class="vb vb-hide" id="vbHide" title="Hide this bar" aria-label="Hide the view bar"><svg viewBox="0 0 24 24" class="ic"><path d="m6 9 6 6 6-6"/></svg></button>
     `;
     $$('#viewbar [data-view]').forEach((b) => b.addEventListener('click', () => H.onView(b.dataset.view)));
@@ -463,8 +472,20 @@ export function createUI({ site, summary, views, handlers }) {
     opener.addEventListener('click', () => ui.setWalkMenu(menu.hidden));
     addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !opener.contains(e.target)) ui.setWalkMenu(false); }, true);
     addEventListener('resize', () => ui.setWalkMenu(false));
-    vb.addEventListener('scroll', () => ui.setWalkMenu(false), { passive: true });
+    const row = $('.vb-row', vb);
+    // a soft right edge while more chips are waiting to be scrolled into sight
+    const edge = () => row.classList.toggle('more', row.scrollWidth - row.clientWidth - row.scrollLeft > 4);
+    row.addEventListener('scroll', () => { ui.setWalkMenu(false); edge(); }, { passive: true });
+    new ResizeObserver(() => { edge(); revealChip(); }).observe(row);
     $$('[data-walk]').forEach((b) => b.addEventListener('click', () => { ui.setWalkMenu(false); H.onWalk(b.dataset.walk); }));
+  }
+  /** Bring the chip of the view on screen wholly into the row. */
+  function revealChip() {
+    const row = $('#viewbar .vb-row'), chip = row && $('.vb.on:not(.vb-walk)', row);
+    if (!chip || row.scrollWidth <= row.clientWidth) return;
+    const r = row.getBoundingClientRect(), c = chip.getBoundingClientRect();
+    const by = c.left < r.left + 4 ? c.left - r.left - 4 : Math.max(0, c.right - r.right + 22);
+    if (by) row.scrollLeft += by;
   }
   ui.setActiveView = (name) => {
     for (const id of ['#vbPhotos', '#vbMore']) {
@@ -472,6 +493,7 @@ export function createUI({ site, summary, views, handlers }) {
       list.value = known ? name : ''; list.classList.toggle('on', known);
     }
     $$('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === (views[name]?.alias || name)));
+    revealChip();
   };
   ui.setMode = (mode) => {
     $$('#modeSeg [data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
@@ -559,8 +581,8 @@ export function createUI({ site, summary, views, handlers }) {
       <h2 class="sec">Render quality</h2>
       <div class="seg full" id="qualSeg"><button data-q="high">High</button><button data-q="medium">Medium</button><button data-q="low">Low</button></div>
       <p class="note" id="qualNote">High: 4K shadows, ambient occlusion, SMAA. Low suits phones & older laptops.</p>
-      <h2 class="sec">Keyboard</h2>
-      <div class="kbd-list">
+      <h2 class="sec keys-only">Keyboard</h2>
+      <div class="kbd-list keys-only">
         <span class="kbd">0–9</span><span>Camera presets</span><span class="kbd">B</span><span>With plant / bare roof</span>
         <span class="kbd">W</span><span>Walkthrough</span>
         <span class="kbd">O</span><span>Perspective / orthographic</span>
@@ -592,8 +614,10 @@ export function createUI({ site, summary, views, handlers }) {
     $('#toolMeasure').classList.toggle('on', on);
     const h = $('#measureHint');
     h.hidden = !on;
+    document.body.classList.toggle('measuring', on);
     if (on) {
-      h.innerHTML = `${ICON.ruler}<span>Click two points on any surface · <span class="kbd">Esc</span> to finish</span><button class="btn sm" id="mhDone">Done</button>`;
+      const how = matchMedia('(pointer: coarse)').matches ? 'Tap two points on any surface' : 'Click two points on any surface · <span class="kbd">Esc</span> to finish';
+      h.innerHTML = `${ICON.ruler}<span>${how}</span><button class="btn sm" id="mhDone">Done</button>`;
       $('#mhDone').addEventListener('click', () => H.onMeasure(false));
     }
   };
@@ -632,7 +656,7 @@ export function createUI({ site, summary, views, handlers }) {
   };
   ui.hideLegend = () => { lf.hidden = true; };
 
-  ui.setAttribution = (txt) => { $('#attrib').textContent = txt; };
+  ui.setAttribution = (txt) => { $('#attrib').innerHTML = txt.split(' · ').map((part, i) => i ? `<span class="at-more"> · ${escapeHtml(part)}</span>` : escapeHtml(part)).join(''); };
 
   return ui;
 }

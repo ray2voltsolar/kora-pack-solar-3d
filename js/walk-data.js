@@ -130,6 +130,11 @@ const run = (a, b, t, h) => wall(a, b, t, groundZ(...mid(a, b)) + h);
 const turned = ([u, v], deg, len, width, h) => { const a = deg * Math.PI / 180, k = len / 2; return run([u - k * Math.sin(a), v - k * Math.cos(a)], [u + k * Math.sin(a), v + k * Math.cos(a)], width, h); };
 const shelter = C.motorcycleShelter, gantry = C.switchyard.gantry;
 const shelterPosts = Array.from({ length: 14 }, (_, i) => post(shelter.fromB.map((a, k) => a + (shelter.toB[k] - a) * i / 13), 0.15, 1.9));
+// The planting strip along the front wall, with its shrubs and AC units, ends at the south edge of the front lane.
+const strip = B.frontWall.plantingStrip;
+const [la, lb] = [...C.frontLane.polygonB].sort((a, b) => a[1] - b[1]);
+const laneEdge = (u) => la[1] + (u - la[0]) * (lb[1] - la[1]) / (lb[0] - la[0]);
+const kerb = [[strip.u0, wallV], [strip.u0, laneEdge(strip.u0)], [strip.u1, laneEdge(strip.u1)], [strip.u1, wallV]];
 const SHED = box(B.main.u0, B.main.v0, B.main.u1, B.main.v1, EAVE_Z - 0.1, true);             // main shed, up to the eaves (the roof walk is above)
 export const WALK_COLLIDERS = [
   SHED,
@@ -138,11 +143,12 @@ export const WALK_COLLIDERS = [
   box(F.u0, F.v0, F.u1, F.v1, F.ridgeZ, true),                                                // front building with its plinth
   ...P.columns.map((p) => post(p, 0.3, 5)), ...P.flagpoles.map((p) => post(p, 0.2, 3)), ...posts,
   box(P.lowWall.u0, P.lowWall.v - 0.15, P.lowWall.u1, P.lowWall.v + 0.15, P.lowWall.h),
+  ...kerb.slice(1).map((b, i) => run(kerb[i], b, 0.1, 1)),
   ...C.boundarySheds.flatMap((s) => outline(s.polygonB, s.h)), ...outline(C.securityRoom.polygonB, C.securityRoom.h),
   around(C.switchyard.equipmentB, 4), post(C.switchyard.transformerAtB, 1.4, 3), post(C.roundTank.at, C.roundTank.r, C.roundTank.h), post(C.mast.at, 0.6, 3),
   ...items.filter((i) => i.kind !== 'scrap').map((i) => around(i.polygon, i.h)), ...items.filter((i) => i.kind === 'scrap').flatMap((i) => outline(i.polygon, i.h)),
   post(C.chimney.at, 1.2, C.chimney.h),
-  ...C.vehicles.map((c) => (c.count ? turned(c.at, 0, c.count * 1.1, 2, 1.3)                  // a row of parked motorcycles
+  ...C.vehicles.filter((c) => c.kind !== 'car').map((c) => (c.count ? turned(c.at, 0, c.count * 1.1, 2, 1.3)                  // a row of parked motorcycles
     : turned(c.at, c.headingDeg, c.len ?? 4.4, c.len > 6 ? 2.5 : 1.9, c.len > 6 ? 3 : 1.6))),
   ...site.TREES.map((t) => post([t.u, t.v], 0.3, 3)),
   ...site.INVERTER_STATIONS.map((s) => box(s.u + 0.5 * s.normalB[0], s.v - s.width / 2, s.u, s.v + s.width / 2, 2.6)),
@@ -155,5 +161,6 @@ export const WALK_COLLIDERS = [
   // boundary wall; the gate opening lies between the last and the first point of the polygon
   ...bp.slice(0, -1).map((a, i) => { const b = bp[i + 1], m = mid(a, b); return wall(a, b, 0.3, Math.max(site.wallTopZ(...m), site.wallTopZ(...a), site.wallTopZ(...b))); }),
 ];
+// The car at the entrance is drawn with the portico; walk/drawn.js takes its outline from the model.
 /** For the tour check: the tour walks into the hall, so the solid main shed gives way to its walls. */
 export const TOUR_COLLIDERS = [...WALK_COLLIDERS.filter((c) => c !== SHED), ...hallWalls(site).map(([u0, v0, u1, v1, h]) => box(u0, v0, u1, v1, h, true))];

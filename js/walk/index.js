@@ -321,7 +321,9 @@ export function createWalkthrough(ctx, { camera = null, rig, dom, stops, areas, 
         const mod = await import('./freewalk.js');
         if (id !== serial) return;
         walkAreas = { ...areas };
-        free = mod.createFreeWalk({ THREE: ctx.THREE, camera, dom, areas: walkAreas, colliders,
+        const solids = typeof colliders === 'function' ? await colliders() : colliders;
+        if (id !== serial || free) return;
+        free = mod.createFreeWalk({ THREE: ctx.THREE, camera, dom, areas: walkAreas, colliders: solids,
           // The promise tells the free walk to keep its picture until the cover is closed.
           invalidate() { dirty = true; }, onExit: () => exit(), onBack: () => startTour({ paused: true }) });
       } catch (error) {

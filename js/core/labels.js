@@ -78,7 +78,7 @@ export function createSiteLabels(site, onClick) {
     el.type = 'button';
     el.className = 'lbl' + (L.block ? ' lbl-roof' : ' lbl-minor');
     const dot = document.createElement('span'); dot.className = 'lbl-dot';
-    const title = document.createElement('span'); title.className = 'lbl-txt'; title.textContent = L.title;
+    const title = document.createElement('span'); title.className = 'lbl-txt'; title.textContent = phone ? L.title.replace(/^(.+), (\w+) slope$/, '$1 $2') : L.title;
     if (L.sub) {
       const detail = document.createElement('span'); detail.className = 'lbl-sub'; detail.textContent = L.sub;
       title.append(detail);

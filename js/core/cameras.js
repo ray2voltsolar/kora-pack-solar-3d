@@ -121,12 +121,34 @@ function frame(points, dir, tanH, tanT, tanB) {
   return { target, dist: centre - f0 };
 }
 
-const SOLID_ROOFS = shadingSolids().roofs, CLEAR = 1.2;   // m kept between the camera and a building
-/** Is this world position inside a building, or closer to it than CLEAR? */
-function inBuilding(p) {
-  const [u, v] = p2b(p.x, -p.z);
-  return SOLID_ROOFS.some((r) => u > r.u0 - CLEAR && u < r.u1 + CLEAR && v > r.v0 - CLEAR && v < r.v1 + CLEAR &&
-    p.y < r.zAt(Math.min(r.u1, Math.max(r.u0, u)), Math.min(r.v1, Math.max(r.v0, v))) + .35);
+const SOLID_ROOFS = shadingSolids().roofs;
+const WALL_CLEAR = 3, ROOF_CLEAR = 2;   // m that gestures keep from the walls and above the roofs
+/**
+ * Where a gesture may not take the camera: move `p`, coming from `last`, back to the edge of that space.
+ * A pose that already stands closer (a preset at a wall or just over the modules) keeps its own distance.
+ * With `climb`, the part of the movement that the wall stopped lifts the camera, so that a drag goes over the roof.
+ */
+function keepClear(p, last, climb) {
+  const where = (q, r) => {
+    const [u, v] = p2b(q.x, -q.z);
+    const sides = [r.u0 - u, u - r.u1, r.v0 - v, v - r.v1];
+    const top = r.zAt(Math.min(r.u1, Math.max(r.u0, u)), Math.min(r.v1, Math.max(r.v0, v)));
+    return { u, v, top, sides, out: Math.max(...sides), over: q.y - top };
+  };
+  for (const r of SOLID_ROOFS) {
+    const before = where(last, r), now = where(p, r);
+    const wall = Math.min(WALL_CLEAR, Math.max(.5, before.out)), above = Math.min(ROOF_CLEAR, Math.max(.35, before.over));
+    if (now.out >= wall - 1e-4 || now.over >= above - 1e-4) continue;
+    if (before.over >= above - 1e-4) p.y = now.top + above;
+    else if (before.out >= wall - 1e-4) {
+      const side = before.sides.indexOf(before.out), wanted = p.distanceTo(last);
+      let { u, v } = now;
+      if (side === 0) u = r.u0 - wall; else if (side === 1) u = r.u1 + wall; else if (side === 2) v = r.v0 - wall; else v = r.v1 + wall;
+      const plan = b2p(u, v);
+      p.set(plan[0], p.y, -plan[1]);
+      if (climb) p.y = Math.min(where(p, r).top + above, Math.max(p.y, last.y) + Math.max(0, wanted - p.distanceTo(last)));
+    }
+  }
 }
 
 export class CameraRig {
@@ -479,13 +501,18 @@ export class CameraRig {
     });
   }
 
-  /** Zooming and orbiting stop short of the buildings: a camera that a gesture takes inside one goes back to its last place outside. */
+  /** Zooming and orbiting stop short of the buildings; a drag against a wall carries the camera up and over. */
   keepOutside() {
-    const cam = this.persp, t = this.controls.target, last = this._outside ??= { p: new THREE.Vector3(), t: new THREE.Vector3(), clear: false };
-    if (this.mode === 'ortho') { last.clear = false; return; }
-    const inside = inBuilding(cam.position);
-    if (inside && last.clear && !this.anim) { cam.position.copy(last.p); t.copy(last.t); this._level(); cam.lookAt(t); return; }
-    last.clear = !inside; last.p.copy(cam.position); last.t.copy(t);
+    const cam = this.persp, t = this.controls.target, last = this._outside ??= { p: new THREE.Vector3(), t: new THREE.Vector3(), view: null, set: false };
+    if (this.mode === 'ortho' || this.anim) { last.set = false; return; }
+    const newPose = this.currentView && this.currentView !== last.view;
+    if (last.set && !newPose && !cam.position.equals(last.p)) {
+      const turning = t.distanceTo(last.t) < 1e-3 && Math.abs(cam.position.distanceTo(t) - last.p.distanceTo(last.t)) < 1e-2;
+      const x = cam.position.x, y = cam.position.y, z = cam.position.z;
+      keepClear(cam.position, last.p, turning);
+      if (cam.position.x !== x || cam.position.y !== y || cam.position.z !== z) { this._level(); cam.lookAt(t); }
+    }
+    last.set = true; last.view = this.currentView; last.p.copy(cam.position); last.t.copy(t);
   }
 
   /** Returns true while the camera is moving. */

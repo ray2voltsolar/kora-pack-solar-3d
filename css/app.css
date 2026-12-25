@@ -245,10 +245,13 @@ ul.worst li span { color: var(--muted); }
   position: fixed; z-index: 10; bottom: 26px; left: 50%;
   transform: translateX(calc(-50% - (var(--panel-w) + var(--gap)) / 2));
   max-width: calc(100vw - var(--panel-w) - 4 * var(--gap));
-  display: flex; align-items: center; gap: 3px; padding: 5px; overflow-x: auto; scrollbar-width: none; border-radius: 13px;
+  display: flex; align-items: center; gap: 3px; padding: 5px; border-radius: 13px;
   transition: transform .35s cubic-bezier(.2, .8, .2, 1), max-width .35s;
 }
-#viewbar::-webkit-scrollbar { display: none; }
+/* the chips scroll in their own row, so none of them can lie under the hide button */
+#viewbar .vb-row { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: inherit; overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain; }
+#viewbar .vb-row::-webkit-scrollbar { display: none; }
+#viewbar .vb-row.more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
 body.panel-collapsed #viewbar { transform: translateX(-50%); max-width: calc(100vw - 2 * var(--gap)); }
 #viewbar .vb { flex: none; border: 0; background: none; color: var(--text-2); padding: 7px 5px; border-radius: 9px; font-size: 12px; font-weight: 550; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 #viewbar .vb:hover { background: rgba(255,255,255,.08); color: var(--text); }
@@ -328,6 +331,9 @@ body.panel-collapsed #scalebar { right: calc(var(--gap) + 96px); }
 #infocard .close { position: absolute; top: 8px; right: 8px; background: none; border: 0; color: var(--muted); padding: 4px; border-radius: 6px; }
 #infocard .close:hover { color: var(--text); background: rgba(255,255,255,.08); }
 #infocard dd b { color: var(--accent); }
+#infocard dd { white-space: nowrap; }
+#partsBar { position: fixed; z-index: 45; left: 50%; top: 18px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 6px 6px 6px 14px; font-size: 13px; white-space: nowrap; }
+#partsBar button { min-height: 40px; }
 #measureHint { position: fixed; z-index: 15; bottom: calc(var(--gap) + 58px); left: 50%; transform: translateX(calc(-50% - (var(--panel-w) + var(--gap)) / 2)); padding: 8px 14px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; }
 #toasts { position: fixed; z-index: 50; left: 50%; top: 18px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { background: rgba(8, 12, 17, .94); border: 1px solid var(--line-strong); border-left: 3px solid var(--blue); padding: 9px 14px; border-radius: 10px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.35); animation: toast-in .3s ease; max-width: min(440px, 90vw); }
@@ -431,7 +437,7 @@ body.panel-collapsed #brandOpen { right: calc(var(--gap) + 96px + 72px + 8px); }
 body.brand-collapsed #brandOpen { display: flex; }
 /* the view bar slides down out of the picture; a small button on the right brings it back */
 #viewbar { transition: transform .35s cubic-bezier(.2, .8, .2, 1), max-width .35s, translate .3s ease, opacity .2s ease, visibility .3s; }
-#viewbar .vb-hide { position: sticky; right: 0; margin-left: 2px; padding: 7px 8px; background: rgba(21, 28, 34, .97); color: var(--muted); }
+#viewbar .vb-hide { flex: none; margin-left: 2px; padding: 7px 8px; background: rgba(21, 28, 34, .97); color: var(--muted); }
 #viewbar .vb-hide:hover { background: rgba(40, 50, 60, .98); color: var(--text); }
 body.bottom-hidden #viewbar { translate: 0 calc(100% + 48px); opacity: 0; visibility: hidden; pointer-events: none; }
 #bottomOpen { bottom: 26px; right: calc(var(--panel-w) + 2 * var(--gap)); transition: right .35s cubic-bezier(.2, .8, .2, 1); }
@@ -496,15 +502,14 @@ body.panel-collapsed #gestureHint { left: 50%; }
   #viewbar, body.panel-collapsed #viewbar {
     left: var(--left); right: var(--right); transform: none; max-width: none; gap: 3px;
     padding: 2px 0 2px 3px; border-radius: 11px; touch-action: pan-x;
-    scroll-snap-type: x proximity; scroll-padding-inline: 4px 48px;
   }
+  #viewbar .vb-row { touch-action: pan-x; }
   #viewbar select.vb { width: 124px; }
   #viewbar #vbMore { width: 84px; }
   #viewbar #vbPhotos.on, #viewbar #vbMore.on { width: auto; }
-  #viewbar .vb { min-width: 44px; min-height: 44px; padding: 0 8px; justify-content: center; font-size: 14px; scroll-snap-align: start; }
-  /* the hide button stays at the right end of the row while the chips scroll under it; its soft edge hints at more chips */
-  #viewbar .vb-hide, #viewbar .vb-hide:hover { position: sticky; right: 0; z-index: 1; flex: none; margin-left: 4px; padding: 0;
-    background: #131a21; border-radius: 0 9px 9px 0; box-shadow: -14px 0 12px -6px #131a21; scroll-snap-align: none; }
+  #viewbar .vb { min-width: 44px; min-height: 44px; padding: 0 8px; justify-content: center; font-size: 14px; }
+  /* the hide button stands at the right end, beside the row */
+  #viewbar .vb-hide, #viewbar .vb-hide:hover { margin-left: 2px; padding: 0; background: #131a21; border-radius: 0 9px 9px 0; }
   #brand button, #panel :is(button, select, input:not([type=checkbox]), .toggle, a, summary, .worst li),
   #panelOpen, .chip-open, #infocard button, #measureHint button, #walkMenu button { min-width: 44px; min-height: 44px; }
   .tabs { overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -532,6 +537,9 @@ body.panel-collapsed #gestureHint { left: 50%; }
   .lbl-roof .lbl-sub { display: none; }
   #measureHint, body.panel-collapsed #measureHint { left: var(--left); top: calc(var(--top) + 50px); bottom: auto; transform: none; right: calc(var(--right) + 50px); }
   #toasts { top: calc(var(--top) + 50px); }
+  body.measuring #toasts { top: calc(var(--top) + 112px); }
+  body.measuring #scalebar { visibility: hidden; }
+  #partsBar { top: calc(var(--top) + 50px); }
   #infocard { left: var(--left); right: calc(var(--right) + 50px); top: calc(var(--top) + 50px); width: auto; max-width: 340px; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; }
   .ld-card { width: min(320px, calc(100vw - var(--left) - var(--right) - 24px)); }
   .ld-title { font-size: 22px; line-height: 1.2; }
@@ -558,12 +566,52 @@ body.panel-collapsed #gestureHint { left: 50%; }
   #attrib { left: var(--left); right: var(--right); bottom: calc(var(--sheet) + 55px); font-size: 10px; text-align: right; white-space: normal; }
   #gestureHint, body.panel-collapsed #gestureHint { left: 50%; bottom: calc(var(--sheet) + 80px); }
   #legendFloat { left: var(--left); bottom: calc(var(--sheet) + 78px); }
-  body[data-sheet=full] :is(#gestureHint,#attrib,#legendFloat) { visibility: hidden; }
+  body[data-sheet=full] :is(#gestureHint,#attrib,#legendFloat,#scalebar) { visibility: hidden; }
   #bottomOpen, body.panel-collapsed #bottomOpen { right: var(--right); bottom: calc(6px + var(--bottom)); }
   #panel, #panel.collapsed { transition: height .2s ease-out, transform .3s cubic-bezier(.2, .8, .2, 1), visibility .3s; }
   body.bottom-hidden #panel, body.bottom-hidden #panel.collapsed { transform: translateY(calc(100% + 12px)); visibility: hidden; }
   body.bottom-hidden #attrib { right: 110px; bottom: calc(var(--bottom) + 4px); }
-  .tabs .tab-collapse .ic { transform: rotate(90deg); }
+  /* name and size of the plant stay on screen; one button swaps the solar plant and the bare roof */
+  :root { --closed: calc(74px + var(--bottom)); }
+  #brand, body.panel-collapsed #brand, body.brand-collapsed #brand { opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+    right: calc(var(--right) + 50px); height: 50px; padding: 0 2px 0 12px; border-radius: 14px; gap: 8px; }
+  #brandCollapse, #brandOpen, body.panel-collapsed #brandOpen, body.brand-collapsed #brandOpen { display: none; }
+  .br-text { min-width: 0; }
+  #brand .br-title { display: block; margin: 0; font-size: 15px; line-height: 1.25; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #brand .br-text { display: flex; flex-direction: column-reverse; }
+  .phone-system { font-size: 12px; line-height: 1.3; font-weight: 600; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+  #brand .plant-switch { flex: none; background: none; }
+  #brand .plant-switch button { min-height: 44px; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.12); color: var(--text); white-space: nowrap; }
+  #brand .plant-switch button.on { display: none; }
+  #compass, body.panel-collapsed #compass, body.brand-collapsed #compass { top: calc(var(--top) + 2px); }
+  #scalebar, body.panel-collapsed #scalebar, body.brand-collapsed #scalebar { top: calc(var(--top) + 54px); }
+  /* bottom navigation: the five tabs are always there; the grip above them opens, stretches and closes the sheet */
+  #sheetGrip { flex: 0 0 18px; min-height: 18px !important; padding: 0; position: relative; }
+  #sheetGrip::before { content: ''; position: absolute; inset: -8px 0 0; }
+  #sheetHeadline, #panel .tab-collapse { display: none; }
+  #panel .tabs { flex: 0 0 56px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+  #panel.collapsed .tabs { visibility: inherit; border-bottom-color: transparent; }
+  #panel .tabs button[data-tab] { flex: 1 1 0; min-width: 0; padding: 2px 0 6px; border-bottom: 0; color: var(--text-2); }
+  #panel .tabs button[data-tab] .ic { width: 22px; height: 22px; }
+  #panel:not(.collapsed) .tabs button.active { color: var(--accent); }
+  #panel .tabs button.active::after { display: none; }
+  /* views: separate round buttons over the model, the walkthrough first and always in sight */
+  #viewbar, body.panel-collapsed #viewbar { left: 0; right: 0; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; bottom: calc(var(--sheet) + 8px); }
+  #viewbar .vb-row { gap: 6px; padding: 0 var(--right) 0 var(--left); }
+  #viewbar .sep, #viewbar #vbMode, #viewbar .vb-hide { display: none; }
+  #viewbar .vb { padding: 0 14px; border-radius: 22px; background: rgba(19,26,33,.92); color: var(--text); font-weight: 600; border: 1px solid rgba(255,255,255,.10); }
+  #viewbar .vb.on { background: #fff; color: #17202a; }
+  #viewbar .vb-walk, #viewbar .vb-walk.on { position: sticky; left: 0; z-index: 1; background: var(--accent); color: var(--accent-ink); border-color: transparent; box-shadow: 0 2px 10px rgba(10,16,22,.35); }
+  #attrib { left: var(--left); right: var(--right); bottom: calc(var(--sheet) + 56px); font-size: clamp(8.5px, 2.4vw, 10px); white-space: nowrap; text-align: center; opacity: .9; }
+  #gestureHint, body.panel-collapsed #gestureHint { bottom: calc(var(--sheet) + 76px); }
+  #infocard, #measureHint, body.panel-collapsed #measureHint { top: calc(var(--top) + 56px); }
+  #toasts, #partsBar { top: calc(var(--top) + 56px); }
+  #attrib .at-more { display: none; }      /* the full line is in the Summary */
+}
+@media (max-width: 400px) and (orientation: portrait) {
+  .tabs { gap: 0; padding-inline: 2px; }
+  #panel .tabs button[data-tab] { padding-inline: 0; }
+  #panel .tabs button[data-tab] span { font-size: 11.5px; letter-spacing: -.01em; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   :root { --panel-w: min(30vw,290px); }
@@ -584,18 +632,22 @@ body.panel-collapsed #gestureHint { left: 50%; }
   /* title-card button: beside the compass when the drawer is closed, in the card's own place (top right) when it is open */
   body.panel-collapsed #brandOpen { right: calc(var(--right) + 90px + 50px); }
   body:not(.panel-collapsed) #brandOpen { right: var(--right); }
-  #panel .tabs { flex-wrap: wrap; justify-content: flex-start; padding: 2px; }
-  #panel .tab-collapse { flex: 1 1 44px; }
+  #panel .tabs { gap: 0; padding: 2px; }
+  #panel .tabs button[data-tab] { padding: 4px 0; gap: 1px; }
+  #panel .tabs button[data-tab] span { font-size: 11px; letter-spacing: -.01em; }
+  #panel .tabs .tab-collapse { flex: 0 0 44px; }
+  #panel #paneSummary.active { display: flex; flex-direction: column; }
+  #paneSummary > * { flex: none; }
+  #paneSummary > .hero { order: -1; }
   #panel .view-list, #panel .readout { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #panel .row, .colour-select { flex-wrap: wrap; }
   .btn-grid .btn { white-space: normal; }
   body:not(.panel-collapsed) { --panel-w: min(40vw, 325px); }
   body:not(.panel-collapsed) #brand { left: auto; right: var(--right); }
-  body:not(.panel-collapsed) #panel { top: calc(var(--top) + 49px); bottom: calc(var(--bottom) + 64px); }
-  body:not(.panel-collapsed) #viewbar { left: auto; right: var(--right); width: var(--panel-w); }
+  body:not(.panel-collapsed) #panel { top: calc(var(--top) + 49px); bottom: calc(var(--bottom) + 56px); }
+  body:not(.panel-collapsed) #viewbar { left: auto; right: var(--right); width: var(--panel-w); bottom: calc(var(--bottom) + 4px); }
   body:not(.panel-collapsed) #compass { left: var(--left); right: auto; }
   body:not(.panel-collapsed) #scalebar { left: var(--left); right: auto; }
-  #panel .tabs button { flex: 1 1 27%; }
   #panel .btn-grid, #panel .view-list { grid-template-columns: minmax(0,1fr); }
   #panel .readout, #panel .hero { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #panel .design-data { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
@@ -619,3 +671,4 @@ body.panel-collapsed #gestureHint { left: 50%; }
 .legend-row b { min-width: 62px; font-weight: 600; }
 .legend-row .swatch { width: 10px; height: 10px; flex: none; border-radius: 2px; }
 .lbl-leader::after { content: ''; position: absolute; height: 9px; width: 1px; top: 100%; left: 50%; background: currentColor; }
+@media (hover: none) and (pointer: coarse) { .keys-only, .view-btn kbd { display: none; } }

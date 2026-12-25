@@ -381,7 +381,19 @@ async function boot() {
       partMissing(b.label);
     }
   }
-  function partMissing(label) { ui.toast(`${label}: this part could not be loaded. The rest of the model is shown without it.`, 'warn', 6000); }
+  function partMissing(label) {
+    ui.toast(`${label}: this part could not be loaded. The rest of the model is shown without it.`, 'warn', 6000);
+    offerReload();
+  }
+  /** A message that stays, with a button, when a part of the model did not arrive (a lost connection). */
+  function offerReload() {
+    if (document.getElementById('partsBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'partsBar'; bar.className = 'glass'; bar.setAttribute('role', 'alert');
+    bar.innerHTML = '<span>Some details did not load.</span><button type="button" class="btn sm">Reload</button>';
+    bar.querySelector('button').addEventListener('click', () => location.reload());
+    document.body.appendChild(bar);
+  }
   for (const [i,b] of EARLY.entries()) {
     ui.setLoading(b.pct - 14, `Step ${i + 1} of ${EARLY.length + 1} · ${b.label}`);
     // the first pause shows the loading card, the later ones let the shaders of the part before be drawn
@@ -539,7 +551,13 @@ async function boot() {
     if (type === 'mode') ui.setMode(v);
     if (type === 'drone') ui.setDrone(v);
   });
-  handlers.onView = (name) => { if (!VIEWS[name]) return Promise.resolve(false); ui.hideCard(); return rig.flyTo(name); };
+  handlers.onView = (name) => {
+    if (!VIEWS[name]) return Promise.resolve(false);
+    ui.hideCard();
+    // the equipment views show nothing on a bare roof
+    if (VIEWS[name].group === 'detail' && !ui.layerState('modules')) applyLayer('modules', true);
+    return rig.flyTo(name);
+  };
   handlers.onMode = (mode) => {
     const m = mode === 'toggle' ? (rig.mode === 'ortho' ? 'persp' : 'ortho') : mode;
     rig.cancelAnim(); rig.setMode(m);
@@ -857,12 +875,15 @@ async function boot() {
   handlers.onQuality = (q) => { setQuality(q); ui.toast(`Render quality: ${QUALITY[q].label}`, 'info', 2000); };
 
   // ------------------------------------------------------------ walkthrough (guided tour and free walk)
-  let walkP = null, places = null;
-  const loadWalk = () => walkP ??= Promise.all([import('./walk/index.js'), import('./walk-data.js'), import('./walk/places.js')])
-    .then(([{ createWalkthrough }, D, { createPlaces }]) => {
+  let walkP = null, places = null, modelDone;
+  const modelBuilt = new Promise((resolve) => { modelDone = resolve; });
+  const loadWalk = () => walkP ??= Promise.all([import('./walk/index.js'), import('./walk-data.js'), import('./walk/places.js'), import('./walk/drawn.js')])
+    .then(([{ createWalkthrough }, D, { createPlaces }, { drawnColliders }]) => {
       places = createPlaces({ ctx, results: R, labels: () => labels, compile, changed: () => demandRender(600), shadows: shadowsDirty });
       return (walk = app.walk = createWalkthrough(ctx, {
-        camera: rig.persp, rig, dom: canvas, stops: D.TOUR_STOPS, colliders: D.WALK_COLLIDERS,
+        camera: rig.persp, rig, dom: canvas, stops: D.TOUR_STOPS,
+        // asked for when the free walk starts: some outlines come from the finished model
+        colliders: () => modelBuilt.then(() => D.WALK_COLLIDERS.concat(drawnColliders(ctx.THREE, scene))),
         areas: { ...D.WALK_AREAS, hall: { ...D.WALK_AREAS.hall, load: places.load, ready: places.ready } },
         onEnter() { measureOff(); ui.hideCard(); ui.setWalkMenu(false); clearHover(); playing = false; ui.setPlaying(false); },
         onExit() { places.release(); demandRender(1500); },
@@ -1194,7 +1215,8 @@ ${occluders.length} occluders · ${animated.length} animated`);
     }
     mark('finished:' + key);
   }
-  if (params.get('holdfinish') !== '1') {
+  if (params.get('holdfinish') === '1') modelDone();
+  else {
     await nextFrame();
     load(STRUCTURES).catch(() => {});
     // the drawn detail of roofs, walls and paving, left out of a phone's first picture
@@ -1215,6 +1237,7 @@ ${occluders.length} occluders · ${animated.length} animated`);
     await finish('structures');
     await finish('buildings');
     await finish('solar');
+    modelDone();
     refreshLayers();
     applyHiddenLayers();
     setColorMode(colorMode);
@@ -1263,6 +1286,8 @@ ${occluders.length} occluders · ${animated.length} animated`);
     if (readMotionTier && !lost) learnedTier = readMotionTier();
     if (!ptr.down && performance.now() - lastDrag > 105) renderUntil = performance.now();
   }
+  // the composers of buildings, yard and ground note a part of theirs that failed and carry on
+  if (window.__errors.some((e) => /^(buildings|structures|environment)\/|dynamically imported module|Failed to fetch|Importing a module script failed/i.test(e))) offerReload();
   sceneComplete();
   window.__bootMs.ready = performance.now();
   mark('ready'); window.__ready = true;
