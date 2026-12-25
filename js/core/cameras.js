@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-import { SITE, BUILDING, BLOCKS, PLANE_IDS, PHOTO_VIEWS, INVERTER_STATIONS, BOS, b2p, groundZ, groundZAt, computeLayout } from '../site-data.js';
+import { SITE, BUILDING, BLOCKS, PLANE_IDS, PHOTO_VIEWS, INVERTER_STATIONS, BOS, b2p, groundZ, groundZAt, computeLayout, shadingSolids, p2b } from '../site-data.js';
 
 const ORTHO_H0 = 50;        // base half-height of the ortho frustum (zoom 1)
 const ORTHO_STANDOFF = 210; // ortho camera distance from the target
@@ -119,6 +119,14 @@ function frame(points, dir, tanH, tanT, tanB) {
   const f0 = Math.min(-(l + r) / (2 * tanH), -(t + b) / (tanT + tanB));
   const target = new THREE.Vector3().addScaledVector(right, (r - l) / 2).addScaledVector(up, (t - b + (tanT - tanB) * f0) / 2).addScaledVector(dir, -centre);
   return { target, dist: centre - f0 };
+}
+
+const SOLID_ROOFS = shadingSolids().roofs, CLEAR = 1.2;   // m kept between the camera and a building
+/** Is this world position inside a building, or closer to it than CLEAR? */
+function inBuilding(p) {
+  const [u, v] = p2b(p.x, -p.z);
+  return SOLID_ROOFS.some((r) => u > r.u0 - CLEAR && u < r.u1 + CLEAR && v > r.v0 - CLEAR && v < r.v1 + CLEAR &&
+    p.y < r.zAt(Math.min(r.u1, Math.max(r.u0, u)), Math.min(r.v1, Math.max(r.v0, v))) + .35);
 }
 
 export class CameraRig {
@@ -471,6 +479,15 @@ export class CameraRig {
     });
   }
 
+  /** Zooming and orbiting stop short of the buildings: a camera that a gesture takes inside one goes back to its last place outside. */
+  keepOutside() {
+    const cam = this.persp, t = this.controls.target, last = this._outside ??= { p: new THREE.Vector3(), t: new THREE.Vector3(), clear: false };
+    if (this.mode === 'ortho') { last.clear = false; return; }
+    const inside = inBuilding(cam.position);
+    if (inside && last.clear && !this.anim) { cam.position.copy(last.p); t.copy(last.t); this._level(); cam.lookAt(t); return; }
+    last.clear = !inside; last.p.copy(cam.position); last.t.copy(t);
+  }
+
   /** Returns true while the camera is moving. */
   update(dt) {
     let moving = false;
@@ -493,6 +510,7 @@ export class CameraRig {
       const low = groundZAt(cam.position.x, -cam.position.z) + 0.45;
       if (cam.position.y < low) { cam.position.y = low; this._level(); cam.lookAt(this.controls.target); }
     }
+    this.keepOutside();
     if (this.controls.target.y < -6) this.controls.target.y = -6;
     // keep the target near the site
     const t = this.controls.target;

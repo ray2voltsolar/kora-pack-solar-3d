@@ -424,10 +424,12 @@ async function boot() {
   // ------------------------------------------------------------ layers
   // Trees, vehicles and surroundings may come from the ground or from the yard builder: a layer drives every part that has it.
   const PARTS = { vegetation: ['setVegetationVisible', 'trees'], vehicles: ['setVehiclesVisible', 'vehicles'], context: ['setContextVisible', 'context'] };
-  const partsOf = (layer) => [R.environment, R.structures].flatMap(r => {
+  // Boundary wall, sheds and switchyard belong to the surroundings switch too.
+  const yardParts = (on) => { for (const name of ['boundary', 'yard']) { const node = R.structures?.group?.getObjectByName(name); if (node) node.visible = on; } };
+  const partsOf = (layer) => [...(layer === 'context' && R.structures ? [yardParts] : []), ...[R.environment, R.structures].flatMap(r => {
     const [method, name] = PARTS[layer], node = r?.group?.getObjectByName(name);
     return r?.[method] ? [on => r[method](on)] : node ? [on => { node.visible = on; }] : [];
-  });
+  })];
   function refreshLayers() {
     const available = {
       modules: !!R.solar?.setVisible, strings: !!R.solar?.setColorMode, satellite: !!R.environment?.setSatelliteVisible,

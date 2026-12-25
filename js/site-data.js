@@ -473,8 +473,8 @@ export function systemSummary(modules = computeLayout()) {
   const monthlyKwh = new Array(12).fill(0), before = { annualKwh: 0, monthlyKwh: new Array(12).fill(0), perPlane: {} }; let annual = 0;
   for (const b of PLANE_IDS) { const p = perBlock[b]; const free = PVGIS[b].monthly.map((e) => e * p.kwp), left = keep(shade?.perPlane?.[b]?.electricalLossPct);
     before.perPlane[b] = { annualKwh: free.reduce((a, c) => a + c, 0) }; before.annualKwh += before.perPlane[b].annualKwh; free.forEach((e, i) => { before.monthlyKwh[i] += e; });
-    p.monthlyKwh = free.map((e) => e * left); p.annualKwh = before.perPlane[b].annualKwh * left; p.specificYield = CONFIG.specificYield[b] * left; annual += p.annualKwh; }
-  const annualKwh = Math.round(annual / 100) * 100;                 // rounded to the nearest 100 kWh: it is an estimate
+    p.monthlyKwh = free.map((e) => e * left); p.annualKwh = Math.round(before.perPlane[b].annualKwh * left / 100) * 100; p.specificYield = CONFIG.specificYield[b] * left; annual += p.annualKwh; }
+  const annualKwh = annual;                                         // each roof plane is rounded to the nearest 100 kWh (it is an estimate) and the total is their sum
   before.monthlyKwh.forEach((e, i) => { monthlyKwh[i] = e * keep(shade?.monthly?.[i]?.electricalLossPct); });
   const k = annualKwh / monthlyKwh.reduce((a, c) => a + c, 0); for (let i = 0; i < 12; i++) monthlyKwh[i] *= k;
   const whole = Math.round(before.annualKwh / 100) * 100, kb = whole / before.annualKwh; before.annualKwh = whole; before.monthlyKwh = before.monthlyKwh.map((e) => e * kb);

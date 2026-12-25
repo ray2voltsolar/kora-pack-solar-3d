@@ -115,7 +115,7 @@ function box(u0, v0, u1, v1, h, floor = false) {
 /** A wall of thickness t between two BUILDING-frame points, up to the level top (absolute). */
 function wall([au, av], [bu, bv], t, top) {
   const c = xz((au + bu) / 2, (av + bv) / 2);
-  return { cx: c[0], cz: c[1], hx: Math.hypot(bu - au, bv - av) / 2, hz: t / 2, angle: -site.ROT - Math.atan2(bv - av, bu - au), y0: -6, y1: top, level: 'ground' };
+  return { cx: c[0], cz: c[1], hx: Math.hypot(bu - au, bv - av) / 2, hz: t / 2, angle: -site.ROT + Math.atan2(bv - av, bu - au), y0: -6, y1: top, level: 'ground' };
 }
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 /** The outline of a turned or irregular building as walls. */

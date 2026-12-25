@@ -337,6 +337,16 @@ body.panel-collapsed #scalebar { right: calc(var(--gap) + 96px); }
 #attrib { position: fixed; z-index: 8; left: var(--gap); bottom: 5px; font-size: 10px; color: rgba(255,255,255,.72); text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; white-space: nowrap; }
 body.panel-collapsed #measureHint { transform: translateX(-50%); }
 
+/* small laptops: the whole view bar fits beside the panel */
+@media (min-width: 1101px) and (max-width: 1365px) {
+  #viewbar { gap: 1px; padding: 5px 4px; }
+  #viewbar .vb { padding: 7px 4px; font-size: 11.5px; gap: 4px; }
+  #viewbar .vb .ic { width: 14px; height: 14px; }
+  #viewbar select.vb { width: 88px; }
+  #viewbar #vbMore { width: 60px; }
+  #viewbar .sep { margin: 0; }
+}
+
 /* ---------------- Tablet ---------------- */
 @media (max-width: 1100px) {
   :root { --panel-w: 330px; }
